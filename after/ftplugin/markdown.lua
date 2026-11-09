@@ -8,3 +8,8 @@ if not vim.bo.formatoptions:find('t', 1, true) then
 end
 
 require('markdown_xanadu.init').setup_buffer(0)
+
+vim.keymap.set('n', 'gx', require('config.markdown_gx').open, {
+  buffer = true,
+  desc = 'Open URI (markdown link label → destination, else default)',
+})
