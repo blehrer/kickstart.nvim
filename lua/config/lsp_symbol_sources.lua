@@ -19,6 +19,7 @@ local FT_GLOB = {
   zsh = '*.zsh',
   dockerfile = 'Dockerfile',
   groovy = '*.gradle',
+  markdown = '*.md',
 }
 
 --- File extensions for vim.fs.find (faster than ** globs; skips node_modules).
@@ -27,6 +28,7 @@ local FT_EXT = {
   typescriptreact = { 'tsx' },
   javascript = { 'js' },
   javascriptreact = { 'jsx' },
+  markdown = { 'md' },
 }
 
 --- Extra root hints when the LSP workspace root (e.g. .git) is not where sources live.
@@ -59,6 +61,19 @@ local function workspace_root()
   return vim.fs.root(cwd, default_markers()) or cwd
 end
 
+--- LSP workspace root for root_markers: cwd first, then the current buffer path.
+local function root_for_markers(markers)
+  local cwd = vim.fs.normalize(vim.fn.getcwd())
+  local root = vim.fs.root(cwd, markers)
+  if root then
+    return root
+  end
+  local bufname = vim.api.nvim_buf_get_name(vim.api.nvim_get_current_buf())
+  if bufname ~= '' then
+    return vim.fs.root(vim.fs.normalize(bufname), markers)
+  end
+end
+
 local function load_all_state()
   local path = STATE_FILE
   if not vim.uv.fs_stat(path) then
@@ -89,6 +104,18 @@ end
 
 local function server_config(name)
   return vim.lsp.config[name]
+end
+
+local function server_workspace_root(cfg, bufnr)
+  if type(cfg.root_dir) == 'function' then
+    local resolved
+    cfg.root_dir(bufnr or vim.api.nvim_get_current_buf(), function(root)
+      resolved = root
+    end)
+    return resolved
+  end
+  local markers = cfg.root_markers or default_markers()
+  return root_for_markers(markers)
 end
 
 local function symbol_clients(name)
@@ -124,6 +151,10 @@ local function probe_roots(name, lsp_root)
     end
     seen[r] = true
     roots[#roots + 1] = r
+  end
+  -- Prefer the server's workspace before unrelated cwd (vault md vs repo README).
+  if lsp_root and vim.fs.normalize(lsp_root) ~= cwd then
+    add(lsp_root)
   end
   add(cwd)
   local extra = PROBE_ROOT_MARKERS[name]
@@ -226,13 +257,11 @@ end
 ---@field included boolean
 
 function M.discover()
-  local cwd = vim.fs.normalize(vim.fn.getcwd())
   local servers = {} ---@type kickstart.lsp_symbol_sources.Server[]
   for _, name in ipairs(configured_names()) do
     local cfg = server_config(name)
     if cfg then
-      local markers = cfg.root_markers or default_markers()
-      local root = vim.fs.root(cwd, markers)
+      local root = server_workspace_root(cfg)
       if root then
         servers[#servers + 1] = {
           name = name,
@@ -312,7 +341,11 @@ local function settle_client(client)
 end
 
 function M.prepare_clients(included)
-  local root = workspace_root()
+  local fallback_root = workspace_root()
+  local discover_roots = {}
+  for _, s in ipairs(M.discover()) do
+    discover_roots[s.name] = s.root
+  end
   local clients = {}
   for name, on in pairs(included) do
     if not on then
@@ -325,6 +358,7 @@ function M.prepare_clients(included)
       end
       goto continue
     end
+    local root = discover_roots[name] or fallback_root
     if not M.enable_and_attach(name, root) then
       vim.notify(('LSP %s did not attach (symbol search skipped)'):format(name), vim.log.levels.WARN)
       goto continue

@@ -76,6 +76,7 @@ codereview.nvim reads `GITLAB_TOKEN` from the environment, or from 1Password (`o
 | Lua (incl. Neovim config) | `lua_ls` + lazydev |
 | Docker | `dockerls` |
 | Markdown (PKM vaults) | `markdown_oxide` |
+| Markdown (git repos / worktrees) | `marksman` |
 
 Neovim config Lua uses **lazydev** so `vim.*` and plugin APIs resolve without undeclared-global noise.
 

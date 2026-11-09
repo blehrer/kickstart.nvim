@@ -15,6 +15,7 @@ M.ensure_installed = {
   'lua_ls',
   'dockerls',
   'markdown_oxide',
+  'marksman',
   'jsonls',
   'yamlls',
   'gitlab_ci_ls',
