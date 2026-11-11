@@ -12,5 +12,14 @@ vim.cmd('packadd dial.nvim')
 
 require('config.keymaps')
 require('config.dial').setup()
+
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  callback = function(ev)
+    require('config.markdown_gx').bind_buffer(ev.buf)
+  end,
+  desc = 'markdown gx (vscode-neovim has no after/ftplugin)',
+})
+
 require('format.save_toggle').setup()
 require('format.save_toggle').setup_toggle()

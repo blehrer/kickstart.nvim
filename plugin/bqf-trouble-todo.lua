@@ -13,6 +13,7 @@ require("bqf").setup({
 	filter = {
 		fzf = {
 			extra_opts = { "--bind", "ctrl-o:toggle-all", "--delimiter", "│" },
+			action_for = {},
 		},
 	},
 })

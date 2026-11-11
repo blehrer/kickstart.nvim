@@ -1,5 +1,27 @@
 local M = {}
 
+local toggle_names = {
+  spelling = 'Spelling',
+  wrap = 'Wrap',
+  diagnostics = 'Diagnostics',
+  treesitter = 'Treesitter Highlight',
+  inlay_hints = 'Inlay Hints',
+  dim = 'Dim',
+  changelist_overlay = 'Upstream Sign Column',
+}
+
+M.toggle_names = toggle_names
+
+---@param key string toggle_names key
+---@param extra snacks.toggle.Opts
+local function toggle_opts(key, extra)
+  return vim.tbl_extend('force', { name = toggle_names[key], id = key }, extra)
+end
+
+local function notify_state(key, state)
+  vim.notify(toggle_names[key] .. (state and ': on' or ': off'), vim.log.levels.INFO)
+end
+
 --- Any diff window in the current tab means we're in a diff/merge layout.
 function M.in_diff_session()
   for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
@@ -37,33 +59,27 @@ function M.set_winopt(option, value)
 end
 
 function M.setup_snacks()
-  Snacks.toggle({
-    name = 'Spelling',
-    id = 'spell',
+  Snacks.toggle(toggle_opts('spelling', {
     get = function()
       return vim.wo.spell
     end,
     set = function(state)
       M.set_winopt('spell', state)
     end,
-  }):map('<leader>us')
+  })):map('<leader>us')
 
-  Snacks.toggle({
-    name = 'Wrap',
-    id = 'wrap',
+  Snacks.toggle(toggle_opts('wrap', {
     get = function()
       return vim.wo.wrap
     end,
     set = function(state)
       M.set_winopt('wrap', state)
     end,
-  }):map('<leader>uw')
+  })):map('<leader>uw')
 
-  Snacks.toggle.diagnostics():map('<leader>ud')
+  Snacks.toggle.diagnostics(toggle_opts('diagnostics', {})):map('<leader>ud')
 
-  Snacks.toggle({
-    name = 'Treesitter Highlight',
-    id = 'treesitter',
+  Snacks.toggle(toggle_opts('treesitter', {
     get = function()
       return vim.b.ts_highlight
     end,
@@ -74,11 +90,9 @@ function M.setup_snacks()
         end
       end
     end,
-  }):map('<leader>uT')
+  })):map('<leader>uT')
 
-  Snacks.toggle({
-    name = 'Inlay Hints',
-    id = 'inlay_hints',
+  Snacks.toggle(toggle_opts('inlay_hints', {
     get = function()
       return vim.lsp.inlay_hint.is_enabled({ bufnr = 0 })
     end,
@@ -87,11 +101,40 @@ function M.setup_snacks()
         vim.lsp.inlay_hint.enable(state, { bufnr = buf })
       end
     end,
-  }):map('<leader>uh')
+  })):map('<leader>uh')
 
-  Snacks.toggle.dim():map('<leader>uD')
+  Snacks.toggle(toggle_opts('dim', {
+    get = function()
+      return Snacks.dim.enabled
+    end,
+    set = function(state)
+      if state then
+        Snacks.dim.enable()
+      else
+        Snacks.dim.disable()
+      end
+    end,
+  })):map('<leader>uD')
+
   require('config.gutter').setup_toggle()
   require('format.save_toggle').setup_toggle()
+
+  Snacks.toggle(toggle_opts('changelist_overlay', {
+    get = function()
+      return require('config.changelist_overlay').is_enabled()
+    end,
+    set = function(state)
+      local overlay = require('config.changelist_overlay')
+      if state then
+        overlay.enable()
+      else
+        overlay.disable()
+      end
+    end,
+    notify = function(state)
+      notify_state('changelist_overlay', state)
+    end,
+  })):map('<leader>uu')
 end
 
 return M

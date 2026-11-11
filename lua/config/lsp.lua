@@ -148,6 +148,10 @@ function M.setup()
   vim.api.nvim_create_user_command('LspSwitch', function()
     require('config.lsp_switcher').open()
   end, { desc = 'Toggle / solo LSP servers for the current buffer' })
+  
+  vim.api.nvim_create_user_command('LspStart', function()
+    vim.lsp.start(require('lsp.eslint'))
+  end, { desc = 'Toggle lspmanager' })
 
   vim.api.nvim_create_user_command('KlsRestart', function()
     for _, name in ipairs({ 'kotlin_lsp', 'kotlin_language_server' }) do

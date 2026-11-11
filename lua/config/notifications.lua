@@ -33,13 +33,13 @@ local function hl_for(level)
 end
 
 local function notif_entry(notif)
-  local head = { os.date('%R', notif.added), notif.icon or '', notif.level:upper() }
+  local parts = { os.date('%R', notif.added), notif.icon or '', notif.level:upper() }
   if notif.title and notif.title ~= '' then
-    head[#head + 1] = notif.title
+    parts[#parts + 1] = notif.title
   end
-  head = table.concat(vim.tbl_filter(function(s)
+  local head = table.concat(vim.tbl_filter(function(s)
     return s ~= ''
-  end, head), ' ')
+  end, parts), ' ')
 
   local text = head ~= '' and (head .. '  ' .. notif.msg) or notif.msg
   return { kind_for(notif.level), { { 0, text, hl_id(hl_for(notif.level)) } }, false }

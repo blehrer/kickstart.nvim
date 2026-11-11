@@ -36,6 +36,9 @@ function M.git()
   if status and status ~= '' then
     line = line .. ' ' .. status
   end
+  if vim.g.changelist_overlay then
+    line = line .. ' %#DiagnosticInfo# Δ↑%#Normal#'
+  end
   return line
 end
 

@@ -12,7 +12,7 @@ Before editing a subsystem, **read the linked `README.md` or spec** in the sitem
 | **Filetype detection** | `filetype.lua` (root `vim.filetype.add` rules; no `after/ftdetect/`) | `filetype.lua` |
 | **Per-filetype buffer setup** | `after/ftplugin/<ft>.lua` (`markdown`, `oil`, `http`, `sql`, `mysql`, `plsql`) | `plugin/README.md` |
 | **Plugins & global keymaps** | `plugin/*.lua` (ordered `05-`..`30-` where load order matters, alphabetical otherwise) | `plugin/README.md` |
-| **LSP servers & panels** | `lsp/<server>.lua` (per-server overrides), `lua/config/lsp.lua`, `lua/config/lsp_panels.lua`, `lua/config/lsp_symbol_sources.lua` | `lua/config/README.md` |
+| **LSP servers & panels** | `lsp/<server>.lua` (per-server overrides), `lua/config/lsp.lua`, `lua/config/lsp_panels.lua` | `lua/config/README.md` |
 | **Formatting & CI deference** | `plugin/format.lua`, `lua/format/` (`policy`, `deference`, `hunks`, `markdown`, `save_toggle`) | `lua/format/README.md` |
 | **Project facets (git-root)** | `plugin/facets.lua`, `plugin/neotest.lua`, `lua/facets/` (`eslint`, `tsc`, `knip`, `kotlin`, `python`, `go`, `playwright/`) | `lua/facets/README.md`, `docs/specs/2026-10-22-project-facets-design.md` |
 | **Nx monorepo scope & wizard** | `plugin/nx.lua`, `lua/nx/` (`<leader>nx`, `<leader>nt`, `<leader>xp`, `<leader>xP`) | `lua/nx/README.md` |

@@ -78,6 +78,11 @@ end
 
 function M.go_definition()
   local win = vim.api.nvim_get_current_win()
+  local buf = vim.api.nvim_win_get_buf(win)
+  local row, col = unpack(vim.api.nvim_win_get_cursor(win))
+  if parse.go_reference_definition(buf, row - 1, col - 1) then
+    return
+  end
   if viewport.go_to(win, true) then
     return
   end
@@ -145,6 +150,7 @@ function M.setup_buffer(bufnr)
   vim.keymap.set('n', '<leader>yh', function()
     resolve.yank_anchor(bufnr)
   end, { buffer = bufnr, desc = 'Yank GitLab heading anchor' })
+  require('config.markdown_gx').bind_buffer(bufnr)
 end
 
 function M.setup()

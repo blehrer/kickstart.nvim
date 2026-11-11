@@ -79,6 +79,24 @@ require('snacks').setup({
       },
     },
     sources = {
+      changelist = {
+        title = 'Changelist',
+        format = 'file',
+        sort = { fields = { 'score:desc', 'idx' } },
+        finder = function()
+          return require('config.changelist').items()
+        end,
+        confirm = function(picker, item, action)
+          if not item then
+            return
+          end
+          require('snacks.picker.actions').jump(picker, item, action or {})
+          require('config.changelist_overlay').enable()
+          vim.schedule(function()
+            require('config.changelist_overlay').refresh(0)
+          end)
+        end,
+      },
       colorschemes = {
         confirm = function(picker, item)
           picker:close()
@@ -147,6 +165,10 @@ vim.keymap.set('n', '<leader>sf', function()
   Snacks.picker.files({ exclude = exclude_patterns, hidden = true })
 end, { desc = 'Search files' })
 
+vim.keymap.set('n', '<leader>su', function()
+  Snacks.picker.changelist()
+end, { desc = 'Search changelist files' })
+
 vim.keymap.set('n', '<leader>ss', function()
   Snacks.picker.pickers()
 end, { desc = 'Search pickers' })
@@ -163,13 +185,13 @@ vim.keymap.set('n', '<leader>sr', function()
   Snacks.picker.resume()
 end, { desc = 'Search resume' })
 
-vim.keymap.set('n', '<leader>sl', function()
-  require('config.lsp_symbol_sources').search()
-end, { desc = 'Search workspace symbols (selected LSPs)' })
+vim.keymap.set('n', '<leader>sn', function()
+  Snacks.picker.notifications()
+end, {desc = 'Search notifications'})
 
-vim.keymap.set('n', '<leader>sL', function()
-  require('config.lsp_symbol_sources').manage()
-end, { desc = 'LSP symbol sources' })
+vim.keymap.set('n', '<leader>sl', function()
+  Snacks.picker.lsp_workspace_symbols()
+end, { desc = 'Search workspace symbols' })
 
 vim.keymap.set('n', '<leader><leader>', function()
   Snacks.picker.buffers()
@@ -186,6 +208,7 @@ vim.api.nvim_create_user_command('Notifications', notifications.show, {
   desc = 'Notification history (like :messages)',
 })
 vim.cmd('cnoreabbrev notifications Notifications')
+vim.cmd('cnoreabbrev noti Notifications')
 
 vim.keymap.set('n', '<leader>un', notifications.show, { desc = 'Notification history' })
 
