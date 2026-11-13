@@ -85,6 +85,13 @@ function M.setup_attach()
           callback = vim.lsp.buf.clear_references,
         })
       end
+
+      if client:supports_method(vim.lsp.protocol.Methods.textDocument_hover) then
+        vim.keymap.set('n', 'K', require('config.lsp_hover').hover, {
+          buffer = bufnr,
+          desc = 'LSP hover',
+        })
+      end
     end,
   })
 end

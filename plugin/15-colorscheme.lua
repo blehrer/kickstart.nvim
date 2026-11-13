@@ -71,6 +71,9 @@ local function load_colorscheme()
 	end
 
 	vim.cmd.colorscheme(default_colorscheme(family))
+	vim.schedule(function()
+		pcall(require("config.completion_popup").refresh_hl)
+	end)
 end
 
 load_colorscheme()
