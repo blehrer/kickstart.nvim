@@ -6,19 +6,25 @@ vim.keymap.set('n', '~', function()
   vim.api.nvim_set_current_dir(require('oil').get_current_dir(0) or '.')
 end, { buffer = buf, desc = 'Set cwd to Oil directory' })
 
-vim.keymap.set('n', '<leader>y', function()
+local function oil_cursor_path()
   local oil = require('oil')
   local dir = oil.get_current_dir()
   if not dir then
     return
   end
-
   local entry = oil.get_cursor_entry()
   if not entry or entry.name == '..' or entry.id == 0 then
     return
   end
+  return vim.fs.normalize(vim.fs.joinpath(dir, entry.parsed_name or entry.name))
+end
 
-  local path = vim.fs.normalize(vim.fs.joinpath(dir, entry.parsed_name or entry.name))
+vim.keymap.set('n', '<leader>y', function()
+  local path = oil_cursor_path()
+  if not path then
+    return
+  end
+
   local cwd = vim.fs.normalize(vim.fn.getcwd())
   local rel = path
 
@@ -34,6 +40,15 @@ vim.keymap.set('n', '<leader>y', function()
   vim.fn.setreg('+', rel)
   vim.fn.setreg('"', rel)
 end, { buffer = buf, desc = 'Copy path relative to cwd' })
+
+vim.keymap.set('n', '<leader>Y', function()
+  local path = oil_cursor_path()
+  if not path then
+    return
+  end
+  vim.fn.setreg('+', path)
+  vim.fn.setreg('"', path)
+end, { buffer = buf, desc = 'Copy full file path' })
 
 vim.keymap.set({ 'n', 'x' }, '<leader>af', function()
   local oil = require('oil')
