@@ -75,7 +75,8 @@ function M.open(opts)
     end,
   }, opts or {})
 
-  local file = vim.api.nvim_buf_get_name(0)
+  -- Git root search must start from a real directory; Oil buffers name themselves `oil://…`.
+  local file = require('config.buf_path').resolve(0) or vim.api.nvim_buf_get_name(0)
   local start = (file ~= '' and vim.fn.fnamemodify(file, ':h')) or vim.fn.getcwd()
   local git_dir = git_toplevel(start)
 

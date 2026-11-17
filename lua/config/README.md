@@ -7,7 +7,8 @@ Core editor settings, keymaps, LSP wiring, and UI helpers loaded from `init.lua`
 * `options.lua`, `keymaps.lua`, `autocmds.lua`, `ui2.lua`, `exrc.lua`, `statusline.lua`, and `logs.lua` run unconditionally during terminal startup from `init.lua`.
 * `lsp.lua`, `lsp_panels.lua`, `lsp_switcher.lua`, and `hover.lua` configure `vim.lsp.config`, `mason-lspconfig`, the `<A-1>` doc/symbol splits, buffer LSP toggling (`<leader>uL` / `:LspSwitch`), and workspace symbols via Snacks (`<leader>sl`).
 * `code_actions/` merges LSP code actions with local Treesitter providers (`java_sql.lua`) behind `<leader>ca`.
-* `ui_toggle.lua`, `gutter.lua`, `notifications.lua`, `gitbrowse.lua`, `changelist.lua` (`<leader>su`), `changelist_overlay.lua` (branch delta vs changelist base, `<leader>uu`, auto on from changelist pick), `gf.lua`, `dial.lua`, and `terminal_alt.lua` hold small focused helpers called by plugin files.
+* `ui_toggle.lua`, `gutter.lua`, `notifications.lua`, `gitbrowse.lua`, `changelist.lua` (`<leader>su`), `changelist_preview.lua` (picker preview: hunks vs full file; `<A-v>` in the changelist picker), `changelist_overlay.lua` (branch delta vs changelist base, `<leader>uu`, auto on from changelist pick), `gf.lua`, `dial.lua`, and `terminal_alt.lua` hold small focused helpers called by plugin files.
+* `buf_path.lua` resolves `oil://` (and other virtual buffer names) to filesystem paths; `snacks_git_path.lua` applies that to Snacks git pickers after `Snacks.setup` (loaded from `plugin/30-snacks.lua`).
 * `cursor.lua` is the early-return profile when `init.lua` runs under `vim.g.vscode`.
 
 ## Conventions

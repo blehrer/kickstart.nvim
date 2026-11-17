@@ -1,6 +1,9 @@
+local overlay_mod = require('config.changelist_overlay')
 local overlay = require('config.changelist')
-local parse = require('config.changelist_overlay').parse_unified_diff
-local diff_text = require('config.changelist_overlay').diff_text
+local parse = overlay_mod.parse_unified_diff
+local diff_text = overlay_mod.diff_text
+local apply_delta = overlay_mod.apply_delta
+local first_changed_lnum = overlay_mod.first_changed_lnum
 
 local rows = parse({
   '@@ -0,0 +1,2 @@',
@@ -46,6 +49,14 @@ local lines = diff_text(root, 'f.txt', base)
 assert(lines and #lines > 0, 'diff against base')
 local parsed = parse(lines)
 assert(#parsed == 2 and parsed[1].lnum == 1 and parsed[2].lnum == 2, 'integration lines')
+assert(first_changed_lnum(parsed) == 1, 'first changed line')
+
+local buf = vim.api.nvim_create_buf(false, true)
+vim.bo[buf].buftype = 'nofile'
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.fn.readfile(root .. '/f.txt'))
+apply_delta(buf, root, 'f.txt', base)
+local marks = vim.api.nvim_buf_get_extmarks(buf, vim.api.nvim_create_namespace('kickstart.changelist'), 0, -1, {})
+assert(#marks >= 2, 'apply_delta should mark changed lines in preview-like buffer')
 
 vim.fn.delete(root, 'rf')
-print('changelist_overlay: 5 checks passed')
+print('changelist_overlay: 7 checks passed')

@@ -83,6 +83,16 @@ require('snacks').setup({
         title = 'Changelist',
         format = 'file',
         sort = { fields = { 'score:desc', 'idx' } },
+        -- `hunks` = git diff vs branch base; `full` = file text + kickstart changelist signs (preview title shows mode).
+        changelist_preview = 'hunks',
+        preview = function(ctx)
+          require('config.changelist_preview').show(ctx)
+        end,
+        actions = {
+          changelist_preview_toggle = function(picker)
+            require('config.changelist_preview').toggle(picker)
+          end,
+        },
         finder = function()
           return require('config.changelist').items()
         end,
@@ -96,6 +106,23 @@ require('snacks').setup({
             require('config.changelist_overlay').refresh(0)
           end)
         end,
+        win = {
+          input = {
+            keys = {
+              ['<a-v>'] = { 'changelist_preview_toggle', mode = { 'n', 'i' }, desc = 'Changelist preview: hunks / file' },
+            },
+          },
+          list = {
+            keys = {
+              ['<a-v>'] = { 'changelist_preview_toggle', mode = { 'n', 'i' }, desc = 'Changelist preview: hunks / file' },
+            },
+          },
+          preview = {
+            keys = {
+              ['<a-v>'] = { 'changelist_preview_toggle', mode = { 'n', 'i' }, desc = 'Changelist preview: hunks / file' },
+            },
+          },
+        },
       },
       colorschemes = {
         confirm = function(picker, item)
@@ -133,6 +160,8 @@ require('snacks').setup({
 
 vim.schedule(function()
   Snacks.input.enable()
+  -- After snacks.nvim loads: patch git pickers for Oil (`oil://`) buffer names.
+  require('config.snacks_git_path').apply()
 end)
 
 vim.keymap.set('n', '|', function()

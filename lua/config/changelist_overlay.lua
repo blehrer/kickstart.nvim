@@ -84,12 +84,14 @@ function M.parse_unified_diff(lines)
   return out
 end
 
+---@param unified? integer `git diff -U` context lines (overlay uses 0)
 ---@return string[]?, string?
-function M.diff_text(root, relpath, base)
+function M.diff_text(root, relpath, base, unified)
   if not base then
     return nil
   end
-  return git(root, 'diff', '-U0', base, '--', relpath)
+  unified = unified == nil and 0 or unified
+  return git(root, 'diff', ('-U%d'):format(unified), base, '--', relpath)
 end
 
 local function sign_kind(kind)
@@ -133,6 +135,34 @@ local function apply(buf, rows)
         line_hl_group = 'KickstartChangeListLine',
         priority = 50,
       })
+    end
+  end
+end
+
+--- Extmarks + signs on any buffer (including Snacks preview scratch bufs).
+---@param buf integer
+---@param root string
+---@param relpath string
+---@param base string
+function M.apply_delta(buf, root, relpath, base)
+  setup_hl()
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return
+  end
+  clear_buf(buf)
+  local lines = M.diff_text(root, relpath, base, 0)
+  if not lines or #lines == 0 then
+    return
+  end
+  apply(buf, M.parse_unified_diff(lines))
+end
+
+---@param rows { lnum: integer }[]
+---@return integer?
+function M.first_changed_lnum(rows)
+  for _, row in ipairs(rows) do
+    if row.lnum and row.lnum >= 1 then
+      return row.lnum
     end
   end
 end
