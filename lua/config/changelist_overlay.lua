@@ -84,9 +84,15 @@ function M.parse_unified_diff(lines)
   return out
 end
 
----@param unified? integer `git diff -U` context lines (overlay uses 0)
----@return string[]?, string?
+---@param root string|config.git_delta.Spec
+---@param relpath string
+---@param base? string
+---@param unified? integer
+---@return string[]?
 function M.diff_text(root, relpath, base, unified)
+  if type(root) == 'table' then
+    return require('config.git_delta').diff_lines(root, relpath, unified)
+  end
   if not base then
     return nil
   end
@@ -141,20 +147,27 @@ end
 
 --- Extmarks + signs on any buffer (including Snacks preview scratch bufs).
 ---@param buf integer
----@param root string
+---@param spec config.git_delta.Spec
 ---@param relpath string
----@param base string
-function M.apply_delta(buf, root, relpath, base)
+function M.apply_delta_spec(buf, spec, relpath)
   setup_hl()
   if not vim.api.nvim_buf_is_valid(buf) then
     return
   end
   clear_buf(buf)
-  local lines = M.diff_text(root, relpath, base, 0)
+  local lines = M.diff_text(spec, relpath, nil, 0)
   if not lines or #lines == 0 then
     return
   end
   apply(buf, M.parse_unified_diff(lines))
+end
+
+---@param buf integer
+---@param root string
+---@param relpath string
+---@param base string
+function M.apply_delta(buf, root, relpath, base)
+  M.apply_delta_spec(buf, { root = root, base = base }, relpath)
 end
 
 ---@param rows { lnum: integer }[]

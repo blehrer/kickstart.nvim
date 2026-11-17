@@ -37,7 +37,8 @@ local function ensure_gitlab_token()
   return false
 end
 
-require('codereview').setup({
+local codereview = require('codereview')
+codereview.setup({
   picker = 'snacks',
   base_url = 'https://gitlab.disney.com',
   github_token = vim.env.GITHUB_TOKEN,
@@ -49,6 +50,10 @@ require('codereview').setup({
     },
   },
 })
+
+vim.schedule(function()
+  require('config.codereview_delta').patch_snacks_picker()
+end)
 
 vim.keymap.set('n', '<leader>gs', function()
   require('neogit').open()

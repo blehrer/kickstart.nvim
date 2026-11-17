@@ -1,48 +1,33 @@
 --- Changelist picker preview: branch delta as hunks or full file with overlay marks.
 local M = {}
 
-local changelist = require('config.changelist')
 local overlay = require('config.changelist_overlay')
 local snacks_preview = require('snacks.picker.preview')
 
---- Preview window border footer (Snacks `win.footer` chunks).
+---@param ctx snacks.picker.preview.ctx
+---@return config.git_delta.Spec?
+local function spec(ctx)
+  return ctx.picker.opts.git_delta
+    or (ctx.item and ctx.item.git_delta)
+    or require('config.git_delta').branch_spec(ctx.item and ctx.item.cwd)
+end
+
 ---@param ctx snacks.picker.preview.ctx
 function M.set_footer(ctx)
-  local mode = ctx.picker.opts.changelist_preview or 'hunks'
-  local current = mode == 'full' and 'file' or 'hunks'
-  local other = mode == 'full' and 'hunks' or 'file'
-  local win = ctx.preview.win
-  if not win or not win:valid() then
-    return
-  end
-  win.opts.footer = {
-    { ' ', 'SnacksFooter' },
-    { current, 'SnacksFooterKey' },
-    { ' · ', 'SnacksFooter' },
-    { '<A-v>', 'SnacksFooterKey' },
-    { ' → ' .. other, 'SnacksFooterDesc' },
-    { ' ', 'SnacksFooter' },
-  }
-  win.opts.footer_pos = 'center'
-  win:update()
+  require('config.git_delta_hints').file_delta(ctx.picker)
 end
 
 ---@param ctx snacks.picker.preview.ctx
 function M.hunks(ctx)
-  local root = ctx.item.cwd
+  local delta = spec(ctx)
   local file = ctx.item.file
-  if not root or not file then
-    ctx.preview:notify('Missing file', 'error')
+  if not delta or not file then
+    ctx.preview:notify('Missing file or diff range', 'error')
     return
   end
-  local base = changelist.base(root)
-  if not base then
-    ctx.preview:notify('No branch base', 'warn')
-    return
-  end
-  local lines = overlay.diff_text(root, file, base, 3)
+  local lines = overlay.diff_text(delta, file, nil, 3)
   if not lines or #lines == 0 then
-    ctx.preview:notify('No changes vs branch base', 'warn')
+    ctx.preview:notify('No changes in range', 'warn')
     return
   end
   ctx.item.diff = table.concat(lines, '\n')
@@ -52,23 +37,18 @@ end
 
 ---@param ctx snacks.picker.preview.ctx
 function M.full_file(ctx)
-  local root = ctx.item.cwd
+  local delta = spec(ctx)
   local file = ctx.item.file
-  if not root or not file then
-    ctx.preview:notify('Missing file', 'error')
-    return
-  end
-  local base = changelist.base(root)
-  if not base then
-    ctx.preview:notify('No branch base', 'warn')
+  if not delta or not file then
+    ctx.preview:notify('Missing file or diff range', 'error')
     return
   end
 
   snacks_preview.file(ctx)
-  overlay.apply_delta(ctx.buf, root, file, base)
+  overlay.apply_delta_spec(ctx.buf, delta, file)
   ctx.preview:wo({ signcolumn = 'yes', number = true, relativenumber = false, cursorline = true })
 
-  local lines = overlay.diff_text(root, file, base, 0)
+  local lines = overlay.diff_text(delta, file, nil, 0)
   local lnum = overlay.first_changed_lnum(overlay.parse_unified_diff(lines or {}))
   if lnum and ctx.win and vim.api.nvim_win_is_valid(ctx.win) then
     pcall(vim.api.nvim_win_set_cursor, ctx.win, { lnum, 0 })
@@ -100,6 +80,7 @@ function M.toggle(picker)
     -- Same list item: stock `show_preview` skips refresh; bypass throttle too.
     picker.preview:show(picker, { force = true })
     picker:update_titles()
+    require('config.git_delta_hints').file_delta(picker)
   else
     picker:_show_preview()
   end

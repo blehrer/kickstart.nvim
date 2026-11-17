@@ -5,6 +5,36 @@ end
 vim.pack.add({ 'https://github.com/folke/snacks.nvim' })
 
 local exclude_patterns = { '*.class' }
+local git_delta_src = require('config.git_delta').picker_source()
+
+local function git_delta_extra_keys(list_extra)
+  local keys = {
+    ['<S-CR>'] = { 'git_delta_open', mode = { 'n', 'i' }, desc = 'Open git_delta for selection' },
+  }
+  if list_extra then
+    for k, v in pairs(list_extra) do
+      keys[k] = v
+    end
+  end
+  return {
+    on_change = require('config.git_delta_hints').on_change_fn(),
+    on_show = function(picker)
+      require('config.git_delta_hints').on_picker_change(picker)
+    end,
+    actions = {
+      git_delta_open = git_delta_src.actions.git_delta_open,
+      git_delta_merge_base = git_delta_src.actions.git_delta_merge_base,
+    },
+    win = {
+      input = { keys = vim.deepcopy(keys) },
+      list = { keys = vim.deepcopy(keys) },
+    },
+  }
+end
+
+local status_extra = {
+  ['<C-S-CR>'] = { 'git_delta_merge_base', mode = { 'n', 'i' }, desc = 'git_delta vs merge-base' },
+}
 
 require('snacks').setup({
   bigfile = { enabled = true },
@@ -79,51 +109,28 @@ require('snacks').setup({
       },
     },
     sources = {
-      changelist = {
-        title = 'Changelist',
-        format = 'file',
-        sort = { fields = { 'score:desc', 'idx' } },
-        -- `hunks` = git diff vs branch base; `full` = file text + kickstart changelist signs (preview title shows mode).
-        changelist_preview = 'hunks',
-        preview = function(ctx)
-          require('config.changelist_preview').show(ctx)
+      git_delta = vim.tbl_extend('force', vim.deepcopy(git_delta_src), {
+        title = 'Changes',
+        finder = function(opts, ctx)
+          local spec = opts.git_delta or (ctx and ctx.picker.opts.git_delta)
+          return spec and require('config.git_delta').items(spec) or {}
         end,
-        actions = {
-          changelist_preview_toggle = function(picker)
-            require('config.changelist_preview').toggle(picker)
-          end,
-        },
-        finder = function()
+      }),
+      changelist = vim.tbl_extend('force', vim.deepcopy(git_delta_src), {
+        title = 'Changelist',
+        finder = function(_, ctx)
+          if ctx and ctx.picker then
+            ctx.picker.opts.git_delta = require('config.git_delta').branch_spec()
+          end
           return require('config.changelist').items()
         end,
-        confirm = function(picker, item, action)
-          if not item then
-            return
-          end
-          require('snacks.picker.actions').jump(picker, item, action or {})
-          require('config.changelist_overlay').enable()
-          vim.schedule(function()
-            require('config.changelist_overlay').refresh(0)
-          end)
-        end,
-        win = {
-          input = {
-            keys = {
-              ['<a-v>'] = { 'changelist_preview_toggle', mode = { 'n', 'i' }, desc = 'Changelist preview: hunks / file' },
-            },
-          },
-          list = {
-            keys = {
-              ['<a-v>'] = { 'changelist_preview_toggle', mode = { 'n', 'i' }, desc = 'Changelist preview: hunks / file' },
-            },
-          },
-          preview = {
-            keys = {
-              ['<a-v>'] = { 'changelist_preview_toggle', mode = { 'n', 'i' }, desc = 'Changelist preview: hunks / file' },
-            },
-          },
-        },
-      },
+      }),
+      git_log = git_delta_extra_keys(),
+      git_log_file = git_delta_extra_keys(),
+      git_log_line = git_delta_extra_keys(),
+      git_status = git_delta_extra_keys(status_extra),
+      git_stash = git_delta_extra_keys(),
+      git_branches = git_delta_extra_keys(),
       colorschemes = {
         confirm = function(picker, item)
           picker:close()

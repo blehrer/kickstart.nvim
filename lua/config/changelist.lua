@@ -8,15 +8,23 @@ local function git(root, ...)
   return vim.split(res.stdout, '\n', { trimempty = true })
 end
 
---- Revision the changelist starts after: the upstream if set, else the commit the branch was created at.
+--- Revision a branch diverged from (upstream if set, else oldest reflog entry on the branch).
+---@param root string
+---@param branch? string defaults to HEAD branch
 ---@return string?
-function M.base(root)
-  if git(root, 'rev-parse', '--verify', '--quiet', '@{upstream}') then
-    return '@{upstream}'
-  end
-  local branch = (git(root, 'symbolic-ref', '--quiet', '--short', 'HEAD') or {})[1]
+function M.base(root, branch)
+  branch = branch or (git(root, 'symbolic-ref', '--quiet', '--short', 'HEAD') or {})[1]
   if not branch then
     return nil
+  end
+  local up = ('refs/heads/%s@{upstream}'):format(branch)
+  if git(root, 'rev-parse', '--verify', '--quiet', up) then
+    return up
+  end
+  if branch == (git(root, 'symbolic-ref', '--quiet', '--short', 'HEAD') or {})[1]
+    and git(root, 'rev-parse', '--verify', '--quiet', '@{upstream}')
+  then
+    return '@{upstream}'
   end
   -- ponytail: the oldest reflog entry is the branch's creation point. Ceilings: gc expires reflog
   -- entries (90 days by default), and a rebase onto newer main pulls main's commits into range.
@@ -48,21 +56,14 @@ function M.files(root)
   return files, base
 end
 
---- Snacks picker finder.
+--- Snacks changelist finder (branch worktree delta).
 function M.items()
-  local root = Snacks.git.get_root()
-  if not root then
+  local spec = require('config.git_delta').branch_spec()
+  if not spec then
     vim.notify('Changelist: not in a git repo', vim.log.levels.WARN)
     return {}
   end
-  local files = M.files(root)
-  if not files then
-    vim.notify('Changelist: detached HEAD with no upstream', vim.log.levels.WARN)
-    return {}
-  end
-  return vim.tbl_map(function(f)
-    return { text = f, file = f, cwd = root }
-  end, files)
+  return require('config.git_delta').items(spec)
 end
 
 return M
