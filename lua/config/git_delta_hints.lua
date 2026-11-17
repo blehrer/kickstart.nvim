@@ -30,6 +30,7 @@ function M.file_delta(picker)
   local mode = picker.opts.changelist_preview or 'hunks'
   local current = mode == 'full' and 'file' or 'hunks'
   local other = mode == 'full' and 'hunks' or 'file'
+  local open_hint = mode == 'full' and ' open (plain)' or ' open + overlay'
   M.apply_footer(picker.preview.win, {
     { current, 'SnacksFooterKey' },
     ' · ',
@@ -37,7 +38,7 @@ function M.file_delta(picker)
     ' → ' .. other,
     ' · ',
     { '<CR>', 'SnacksFooterKey' },
-    ' open file',
+    open_hint,
   })
 end
 

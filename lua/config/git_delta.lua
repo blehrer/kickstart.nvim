@@ -360,10 +360,13 @@ function M.picker_source()
         return
       end
       require('snacks.picker.actions').jump(picker, picked, action or {})
-      require('config.changelist_overlay').enable()
-      vim.schedule(function()
-        require('config.changelist_overlay').refresh(0)
-      end)
+      -- Full-file preview is for reading the buffer; hunks mode implies overlay review.
+      if (picker.opts.changelist_preview or 'hunks') ~= 'full' then
+        require('config.changelist_overlay').enable()
+        vim.schedule(function()
+          require('config.changelist_overlay').refresh(0)
+        end)
+      end
     end,
     win = {
       input = {
