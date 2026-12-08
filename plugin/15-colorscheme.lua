@@ -59,6 +59,24 @@ local function default_colorscheme(family)
 	return "kanagawa-ink"
 end
 
+local function refresh_bqf_preview_hl()
+	local pmenu = vim.api.nvim_get_hl(0, { name = "Pmenu", link = false })
+	if pmenu.bg then
+		vim.api.nvim_set_hl(0, "BqfPreviewFloat", {
+			fg = pmenu.fg,
+			bg = pmenu.bg,
+			default = true,
+		})
+	end
+end
+
+local function refresh_float_hls()
+	vim.schedule(function()
+		pcall(require("config.completion_popup").refresh_hl)
+		refresh_bqf_preview_hl()
+	end)
+end
+
 local function load_colorscheme()
 	local family = dotfiles_theme()
 	local path = vim.fn.stdpath("data") .. "/colorscheme.current"
@@ -66,14 +84,17 @@ local function load_colorscheme()
 	if vim.fn.filereadable(path) == 1 then
 		local name = vim.trim(vim.fn.readfile(path)[1] or "")
 		if name ~= "" and scheme_family(name) == family and pcall(vim.cmd.colorscheme, name) then
+			refresh_float_hls()
 			return
 		end
 	end
 
 	vim.cmd.colorscheme(default_colorscheme(family))
-	vim.schedule(function()
-		pcall(require("config.completion_popup").refresh_hl)
-	end)
+	refresh_float_hls()
 end
+
+vim.api.nvim_create_autocmd({ "ColorScheme", "VimEnter" }, {
+	callback = refresh_float_hls,
+})
 
 load_colorscheme()

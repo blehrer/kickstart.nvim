@@ -10,6 +10,9 @@ vim.pack.add({
 })
 
 require("bqf").setup({
+	preview = {
+		winblend = 0
+	},
 	filter = {
 		fzf = {
 			extra_opts = { "--bind", "ctrl-o:toggle-all", "--delimiter", "│" },
