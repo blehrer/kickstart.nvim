@@ -18,6 +18,36 @@ vim.keymap.set('i', '<Tab>', '<Tab>')
 
 if not vim.g.vscode then
   vim.keymap.set('n', '<leader>re', '<cmd>restart<cr>', { desc = 'Restart Neovim' })
+
+  local function quickfix_jump(direction)
+    local list = vim.fn.getqflist({ idx = 0, items = 0 })
+    if #list.items == 0 then
+      return '<Cmd>cc<CR>'
+    end
+
+    -- Like :cnext, skip invalid entries unless the entire list is invalid.
+    local valid, before = {}, 0
+    for i, entry in ipairs(list.items) do
+      if entry.valid == 1 then
+        valid[#valid + 1] = i
+        if i < list.idx or (i == list.idx and direction > 0) then
+          before = #valid
+        end
+      end
+    end
+    local count = vim.v.count1
+    local target
+    if #valid == 0 then
+      target = (list.idx - 1 + direction * count) % #list.items + 1
+    else
+      local offset = direction > 0 and count - 1 or -count
+      target = valid[(before + offset) % #valid + 1]
+    end
+    return ('<Cmd>%dcc<CR>'):format(target)
+  end
+
+  vim.keymap.set('n', ']q', function() return quickfix_jump(1) end, { expr = true, desc = 'Next quickfix entry (wrap)' })
+  vim.keymap.set('n', '[q', function() return quickfix_jump(-1) end, { expr = true, desc = 'Previous quickfix entry (wrap)' })
 end
 
 vim.keymap.set({ 'n', 'v' }, 'gl', function()
