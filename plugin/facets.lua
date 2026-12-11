@@ -12,11 +12,16 @@ local function facets_info(start)
     return
   end
 
+  local anchor = require('facets.anchor')
+  local node_proj = anchor.node_project_root(ctx)
   local lines = {
     ('git root: %s'):format(ctx.root),
-    '',
-    'stacks:',
   }
+  if node_proj ~= ctx.root then
+    lines[#lines + 1] = ('node project: %s'):format(node_proj)
+  end
+  lines[#lines + 1] = ''
+  lines[#lines + 1] = 'stacks:'
   if #ctx.stacks == 0 then
     lines[#lines + 1] = '  (none)'
   else

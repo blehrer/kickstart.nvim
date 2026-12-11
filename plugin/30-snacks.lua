@@ -37,7 +37,7 @@ local status_extra = {
 }
 
 require('snacks').setup({
-  bigfile = { enabled = true },
+  bigfile = { enabled = true, line_length = 5000 },
   dashboard = {
     enabled = true,
     sections = {

@@ -4,7 +4,7 @@ Repo-level project detection and stack tooling anchored at `git rev-parse --show
 
 ## What goes here
 
-* `anchor.lua` resolves the git root, reads JSON files (`anchor.read_json`), and collects stack manifests (`package.json`, `build.gradle.kts`, `pyproject.toml`, `go.mod`, `Cargo.toml`).
+* `anchor.lua` resolves the git root, reads JSON files (`anchor.read_json`), and collects stack manifests (`package.json`, `build.gradle.kts`, `pyproject.toml`, `go.mod`, `Cargo.toml`). When the git root has no `package.json`, it walks cwd/buffer ancestors for a nested Node project and honors a git-root `.editor-project-root` file (relative path).
 * `registry.lua` loads facet modules from `FACET_MODULES` and caches active facets by repo remote and manifest mtime.
 * `eslint.lua`, `tsc.lua`, and `knip.lua` each define a facet (`id`, `requires`, `detect(ctx)`, `trouble`, optional `lsp` and `dap`) alongside its async CLI runner and output parser (`tsc.lua` also wires `pwa-node` / `node` DAP for TS/JS).
 * `kotlin.lua` detects Gradle/Kotlin repos, enables `kotlin_lsp`, wires `ktlint`/`ktfmt` for `conform.nvim`, and configures `kotlin-debug-adapter` (`dap(ctx)`).
@@ -15,6 +15,8 @@ Repo-level project detection and stack tooling anchored at `git rev-parse --show
 
 ## Conventions
 
+* **Anchor:** `registry.resolve` / `resolve_smart` (buffer path, then cwd, then last repo) builds `ctx.root` (git) and `ctx.node_root` (nested Node when needed). `:FacetsInfo!` anchors on cwd only.
+* **Detection:** Node facets use `anchor.node_project_root(ctx)` for manifests and CLI cwd. Gradle/Python/Go facets use manifests at `ctx.root` (v1); polyglot activation still uses all stacks found at git root plus merged `node_root`.
 * Facets own repo/stack tooling (Trouble checks, Neotest adapters, DAP, LSP enable, Conform formatters). Monorepo project scoping and target wizards live in `lua/nx/`.
 * Read JSON files through `require('facets.anchor').read_json(path)`.
 * Write large CLI output to a temp file (`vim.fn.tempname()`) before decoding; `vim.system` stdout can truncate large reports.

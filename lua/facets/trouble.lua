@@ -1,3 +1,5 @@
+local anchor = require('facets.anchor')
+local Snacks ---@type snacks|nil
 local registry = require('facets.registry')
 local trouble_jump = require('facets.trouble_jump')
 local eslint_run = require('facets.eslint')
@@ -97,7 +99,7 @@ for key, spec in pairs(SPECS) do
   M.modes[spec.mode] = src.config.modes[spec.mode]
 
   RUNNERS[key] = function(ctx, _opts)
-    trouble_jump.capture_origin(ctx.root)
+    trouble_jump.capture_origin(anchor.node_project_root(ctx))
     spec.run(ctx, function(err, items)
       if err then
         vim.notify(spec.label .. ': ' .. err, vim.log.levels.ERROR)
@@ -163,11 +165,17 @@ function M.pick(opts)
     return
   end
 
-  local Snacks = require('snacks')
+  Snacks = Snacks or require('snacks')
+  local a = Snacks.picker.util.align
   Snacks.picker.select(choices, {
-    prompt = 'Active facet check:',
+    prompt = 'Facet check · ' .. anchor.picker_anchor_title(ctx),
     format_item = function(choice)
-      return ('%s  %s'):format(choice.label, choice.facet_id)
+      return {
+        { a(choice.label, 34) },
+        { choice.provenance or '', 'SnacksPickerDimmed' },
+        { '  ' },
+        { choice.facet_id, 'SnacksPickerSpecial' },
+      }
     end,
   }, function(choice)
     if choice then
@@ -179,7 +187,16 @@ end
 local function open_for_facet(key, opts)
   local spec = SPECS[key]
   local ctx = resolve_ctx(opts)
-  if not ctx or not registry.has_facet(spec.facet_id, ctx.root) then
+  local active = false
+  if ctx then
+    for _, entry in ipairs(registry.active(ctx)) do
+      if entry.def.id == spec.facet_id then
+        active = true
+        break
+      end
+    end
+  end
+  if not ctx or not active then
     if ctx then
       vim.notify('Facets: ' .. spec.facet_id .. ' not active for this repo', vim.log.levels.WARN)
     end

@@ -12,7 +12,7 @@ M.trouble = {
 }
 
 function M.detect(ctx)
-  local pkg = anchor.read_json(ctx.root .. '/package.json')
+  local pkg = anchor.read_json(anchor.node_project_root(ctx) .. '/package.json')
   if not pkg then
     return false
   end
@@ -148,14 +148,15 @@ function M.project_run(ctx, cb)
   end
 
   local out_file = vim.fn.tempname() .. '.json'
-  local cmd = M.knip_cmd(ctx.root, out_file)
+  local proj = anchor.node_project_root(ctx)
+  local cmd = M.knip_cmd(proj, out_file)
   vim.notify(('Running %s …'):format(cmd[3] or 'knip'), vim.log.levels.INFO, {
     id = NOTIFY_ID,
     title = 'Knip',
   })
 
   inflight = vim.system(cmd, {
-    cwd = ctx.root,
+    cwd = proj,
     text = true,
     env = vim.fn.environ(),
   }, function(result)
@@ -187,7 +188,7 @@ function M.project_run(ctx, cb)
         return
       end
 
-      local items = M.parse_json(decoded, ctx.root)
+      local items = M.parse_json(decoded, proj)
       if #items == 0 and result.code ~= 0 then
         cb(vim.trim(text:sub(1, 500)))
         return

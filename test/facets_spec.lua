@@ -31,6 +31,18 @@ local eslint_items = eslint.parse_json_results({
 check('eslint parser count', #eslint_items == 1)
 check('eslint parser code', eslint_items[1].code == 'no-unused-vars')
 
+local eslint_nil_rule = eslint.parse_json_results({
+  {
+    filePath = '/tmp/parse.ts',
+    messages = {
+      { line = 1, column = 1, message = 'Parsing error', ruleId = vim.NIL, severity = 2 },
+    },
+  },
+}, '/tmp')
+check('eslint null ruleId items', #eslint_nil_rule == 1)
+check('eslint null ruleId code', eslint_nil_rule[1].code == '')
+check('eslint null ruleId id', type(eslint_nil_rule[1].id) == 'string' and eslint_nil_rule[1].id ~= '')
+
 local tsc_items = tsc.parse_output('src/app.ts(12,4): error TS2322: Type string is not assignable to number.\n', '/repo')
 check('tsc parser count', #tsc_items == 1)
 check('tsc parser code', tsc_items[1].code == 'TS2322')
@@ -97,11 +109,47 @@ check('detect typescript.eslint', seen['typescript.eslint'] == true)
 check('detect typescript.tsc', seen['typescript.tsc'] == true)
 check('detect typescript.knip', seen['typescript.knip'] == true)
 check('detect playwright.e2e', seen['playwright.e2e'] == true)
-check('trouble choices for node repo', #registry.trouble_choices(node_ctx) == 3)
+local node_choices = registry.trouble_choices(node_ctx)
+check('trouble choices for node repo', #node_choices == 3)
+check('trouble choice provenance root', node_choices[1].provenance == 'git root')
 check('pw find_pw_config_dir standalone', pw.find_pw_config_dir(tmp_node) == vim.fn.fnamemodify(tmp_node, ':p'):gsub('/$', ''))
 check('pw dotenv fallback configs', vim.tbl_contains(pw.e2e_configurations(tmp_node), 'int'))
 check('pw parse_dotenv', pw.parse_dotenv(tmp_node .. '/.env.int').BASE_URL == 'https://int.invalid')
 vim.fn.delete(tmp_node, 'rf')
+
+-- 4b. Nested Node package (no root package.json)
+local tmp_mono = vim.fn.tempname()
+vim.fn.mkdir(tmp_mono .. '/apps/web/src', 'p')
+vim.fn.writefile({
+  vim.fn.json_encode({
+    name = 'nested-web',
+    devDependencies = { eslint = '^9.0.0', ['@playwright/test'] = '^1.50.0' },
+  }),
+}, tmp_mono .. '/apps/web/package.json')
+vim.fn.writefile({ 'export default []' }, tmp_mono .. '/apps/web/eslint.config.js')
+vim.fn.writefile({ '{}' }, tmp_mono .. '/apps/web/tsconfig.json')
+vim.fn.writefile({ 'export default {}' }, tmp_mono .. '/apps/web/playwright.config.ts')
+vim.fn.writefile({ '// app' }, tmp_mono .. '/apps/web/src/app.ts')
+vim.system({ 'git', '-C', tmp_mono, 'init' }, {}):wait()
+local nested_ctx = anchor.resolve(tmp_mono .. '/apps/web/src/app.ts')
+local function real_dir(path)
+  path = vim.fn.fnamemodify(path, ':p'):gsub('/$', '')
+  local ok, real = pcall(vim.uv.fs_realpath, path)
+  return (ok and real or path):gsub('/$', '')
+end
+check('nested node_root', nested_ctx ~= nil and nested_ctx.node_root == real_dir(tmp_mono .. '/apps/web'))
+registry.invalidate()
+local active_nested = registry.active(nested_ctx)
+local nested_seen = {}
+for _, entry in ipairs(active_nested) do
+  nested_seen[entry.def.id] = true
+end
+check('nested detect eslint', nested_seen['typescript.eslint'] == true)
+check('nested detect tsc', nested_seen['typescript.tsc'] == true)
+check('nested detect playwright', nested_seen['playwright.e2e'] == true)
+local nested_choices = registry.trouble_choices(nested_ctx)
+check('nested trouble provenance', nested_choices[1] and nested_choices[1].provenance == 'apps/web')
+vim.fn.delete(tmp_mono, 'rf')
 
 -- 5. Synthetic Gradle + Kotlin repo detection
 local tmp_kt = vim.fn.tempname()

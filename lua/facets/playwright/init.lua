@@ -26,12 +26,13 @@ local function has_playwright_dep(pkg)
 end
 
 function M.detect(ctx)
+  local proj = anchor.node_project_root(ctx)
   for _, name in ipairs(PW_CONFIG_NAMES) do
-    if vim.fn.filereadable(ctx.root .. '/' .. name) == 1 then
+    if vim.fn.filereadable(proj .. '/' .. name) == 1 then
       return true
     end
   end
-  return has_playwright_dep(anchor.read_json(ctx.root .. '/package.json'))
+  return has_playwright_dep(anchor.read_json(proj .. '/package.json'))
 end
 
 M.pw_context_path = nil

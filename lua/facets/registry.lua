@@ -64,13 +64,16 @@ function M.resolve_smart(bufnr)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   local ctx = M.resolve(bufnr)
   if ctx then
-    return ctx
+    return vim.tbl_extend('force', ctx, { anchor_from = 'buffer' })
   end
   ctx = M.resolve(vim.loop.cwd())
   if ctx then
-    return ctx
+    return vim.tbl_extend('force', ctx, { anchor_from = 'cwd' })
   end
-  return M.last_ctx
+  if M.last_ctx then
+    return vim.tbl_extend('force', M.last_ctx, { anchor_from = 'last' })
+  end
+  return nil
 end
 
 ---@param ctx table|nil from anchor.resolve
@@ -148,10 +151,14 @@ function M.trouble_choices(ctx, runners)
     local trouble = entry.def.trouble
     if trouble and trouble.label and trouble.runner then
       if not runners or runners[trouble.runner] then
+        local def = entry.def
+        local workdir = anchor.working_root(ctx, def.requires)
         choices[#choices + 1] = {
-          facet_id = entry.def.id,
+          facet_id = def.id,
           label = trouble.label,
           runner = trouble.runner,
+          workdir = workdir,
+          provenance = anchor.provenance_hint(ctx, workdir),
         }
       end
     end

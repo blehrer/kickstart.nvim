@@ -40,12 +40,13 @@ local function deps_have_eslint(pkg)
 end
 
 function M.detect(ctx)
+  local proj = anchor.node_project_root(ctx)
   for _, name in ipairs(CONFIG_NAMES) do
-    if vim.fn.filereadable(ctx.root .. '/' .. name) == 1 then
+    if vim.fn.filereadable(proj .. '/' .. name) == 1 then
       return true
     end
   end
-  if deps_have_eslint(anchor.read_json(ctx.root .. '/package.json')) then
+  if deps_have_eslint(anchor.read_json(proj .. '/package.json')) then
     return true
   end
   return false
@@ -66,6 +67,11 @@ local function eslint_severity(n)
     return vim.diagnostic.severity.WARN
   end
   return vim.diagnostic.severity.INFO
+end
+
+local function rule_id(msg)
+  local id = msg.ruleId
+  return type(id) == 'string' and id or ''
 end
 
 ---@param results table[]
@@ -94,7 +100,7 @@ function M.parse_json_results(results, root)
           pos = { line, math.max(col, 0) },
           end_pos = { end_line, math.max(end_col, 0) },
           message = msg.message or '',
-          code = msg.ruleId or '',
+          code = rule_id(msg),
           severity = eslint_severity(msg.severity or 2),
           item = msg,
         })
@@ -127,15 +133,16 @@ function M.project_lint(ctx, cb)
   end
 
   -- ponytail: write JSON to disk; vim.system stdout truncates large eslint reports.
+  local proj = anchor.node_project_root(ctx)
   local out_file = vim.fn.tempname() .. '.json'
-  local cmd = M.eslint_cmd(ctx.root, out_file)
+  local cmd = M.eslint_cmd(proj, out_file)
   vim.notify(('Running %s …'):format(table.concat(cmd, ' ')), vim.log.levels.INFO, {
     id = NOTIFY_ID,
     title = 'ESLint',
   })
 
   inflight = vim.system(cmd, {
-    cwd = ctx.root,
+    cwd = proj,
     text = true,
     env = vim.fn.environ(),
   }, function(result)
@@ -162,7 +169,7 @@ function M.project_lint(ctx, cb)
         return
       end
 
-      cb(nil, M.parse_json_results(decoded, ctx.root))
+      cb(nil, M.parse_json_results(decoded, proj))
     end)
   end)
 end

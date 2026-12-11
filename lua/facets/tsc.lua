@@ -12,8 +12,9 @@ M.trouble = {
 }
 
 function M.detect(ctx)
-  return vim.fn.filereadable(ctx.root .. '/tsconfig.json') == 1
-    or vim.fn.filereadable(ctx.root .. '/tsconfig.build.json') == 1
+  local proj = anchor.node_project_root(ctx)
+  return vim.fn.filereadable(proj .. '/tsconfig.json') == 1
+    or vim.fn.filereadable(proj .. '/tsconfig.build.json') == 1
 end
 
 local NOTIFY_ID = 'facet-tsc-run'
@@ -79,15 +80,16 @@ function M.project_check(ctx, cb)
     return
   end
 
+  local proj = anchor.node_project_root(ctx)
   local out_file = vim.fn.tempname() .. '.log'
-  local cmd = M.tsc_cmd(ctx.root, out_file)
+  local cmd = M.tsc_cmd(proj, out_file)
   vim.notify(('Running %s …'):format(cmd[3] or 'tsc'), vim.log.levels.INFO, {
     id = NOTIFY_ID,
     title = 'tsc',
   })
 
   inflight = vim.system(cmd, {
-    cwd = ctx.root,
+    cwd = proj,
     text = true,
     env = vim.fn.environ(),
   }, function(result)
@@ -107,7 +109,7 @@ function M.project_check(ctx, cb)
       local text = table.concat(vim.fn.readfile(out_file), '\n')
       os.remove(out_file)
 
-      local items = M.parse_output(text, ctx.root)
+      local items = M.parse_output(text, proj)
       -- tsc exits 1 when there are errors; still parsed
       if #items == 0 and result.code ~= 0 then
         local snippet = vim.trim(text:sub(1, 500))
@@ -125,7 +127,7 @@ function M.project_check(ctx, cb)
 end
 
 function M.dap(ctx)
-  local root = (ctx and ctx.root) or vim.loop.cwd()
+  local root = ctx and anchor.node_project_root(ctx) or vim.loop.cwd()
   local js_server = vim.fn.stdpath('data') .. '/mason/packages/js-debug-adapter/js-debug/src/dapDebugServer.js'
   local pwa_node = {
     type = 'server',
