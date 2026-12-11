@@ -176,7 +176,10 @@ function M.setup()
       end
     end
     vim.lsp.enable('kotlin_lsp')
-    vim.notify('Kotlin language server restarted', vim.log.levels.INFO)
+    vim.notify(
+      'Kotlin LSP (JetBrains intellij-server) restarted. If it still exits immediately, run :MasonInstall kotlin-lsp (pre-release builds expire).',
+      vim.log.levels.INFO
+    )
   end, { desc = 'Restart Kotlin LSP (JetBrains) and clear fwcd classpath cache if present' })
 end
 
