@@ -1,12 +1,31 @@
-if vim.g.vscode then return end
+if vim.g.vscode then
+  return
+end
 
-vim.pack.add({ 'https://github.com/folke/sidekick.nvim' })
-
-require('sidekick').setup({
-  cli = {
-    mux = { backend = 'zellij', enabled = true },
-  },
+vim.pack.add({
+  'https://github.com/willian/sidekick-rex.nvim',
+  'https://github.com/folke/sidekick.nvim',
 })
+
+require('sidekick-rex').setup()
+
+local use_rex = vim.env.REX_BLOCK and not vim.env.ZELLIJ
+
+require('sidekick').setup(
+  ---@type sidekick.Config
+  {
+    nes = {
+      -- enabled = false,
+    },
+    cli = {
+      mux = {
+        enabled = true,
+        backend = use_rex and 'rex' or 'zellij',
+        create =  use_rex and 'split' or 'terminal',
+      },
+    },
+  }
+)
 
 vim.keymap.set('n', '<Tab>', function()
   if not require('sidekick').nes_jump_or_apply() then

@@ -25,6 +25,7 @@ vim.o.undofile = true
 vim.o.ignorecase = true
 vim.o.smartcase = true
 vim.o.signcolumn = 'yes:4'
+vim.o.colorcolumn = '100,+1'
 vim.o.updatetime = 250
 vim.o.timeoutlen = 300
 vim.o.splitright = true
@@ -69,3 +70,5 @@ vim.diagnostic.config({
 })
 
 require('format.save_toggle').setup()
+
+-- vim: tw=80

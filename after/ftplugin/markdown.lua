@@ -5,6 +5,13 @@ if not vim.g.vscode then
   if not vim.bo.formatoptions:find('t', 1, true) then
     vim.bo.formatoptions = vim.bo.formatoptions .. 't'
   end
+  vim.keymap.set('n', '<D-j>', function() 
+    if vim.o.conceallevel < 4 then
+      vim.o.conceallevel = vim.o.conceallevel + 1
+    else
+      vim.o.conceallevel = 0
+    end
+  end)
 end
 
 require('markdown_xanadu.init').setup_buffer(0)
