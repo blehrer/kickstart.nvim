@@ -18,8 +18,8 @@ vim.g.kickstart_lsp_hover = {
 require("vim._core.ui2").enable({
 	msg = {
 		targets = "cmd",
-		cmd = { height = 0.5 },
-		msg = { height = 0.5, timeout = 4000 },
+		msg = { height = 0.5,},
+    messagesopt = { timeout = 4000, maxheight = 0.5 },
 		pager = { height = 1 },
 	},
 })
