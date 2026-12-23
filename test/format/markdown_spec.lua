@@ -13,6 +13,70 @@ end
 assert_eq('skips table rows', md.should_skip({ '| a | b |' }), true)
 assert_eq('skips fences', md.should_skip({ '```bash' }), true)
 
+local segments = md.segment_body({ 'a', '| t |', 'b', '```', 'x', '```', 'c' })
+assert_eq('segment count', #segments, 5)
+assert_eq('segment 1 prose', segments[1].kind, 'prose')
+assert_eq('segment 2 raw table', segments[2].kind, 'raw')
+assert_eq('segment 4 raw fence', segments[4].kind, 'raw')
+
+local function pandoc_body_hash(lines, filepath)
+  if vim.fn.executable('pandoc') ~= 1 then
+    return nil
+  end
+  local tmp = vim.fn.tempname() .. '.md'
+  vim.fn.writefile(lines, tmp)
+  local result = vim.system({ 'pandoc', '-f', 'gfm', '-t', 'html', '--standalone', tmp }, { text = true }):wait()
+  vim.fn.delete(tmp)
+  if result.code ~= 0 then
+    error('pandoc failed: ' .. (result.stderr or ''))
+  end
+  local body = {}
+  for line in (result.stdout or ''):gmatch('[^\n]+') do
+    if not line:match('^%s*<title>') and not line:match('^%s*</title>') then
+      body[#body + 1] = line
+    end
+  end
+  return vim.fn.sha256(table.concat(body, '\n'))
+end
+
+local fixture = vim.fn.getcwd() .. '/test/fixtures/format/markdown_pandoc_parity.md'
+if vim.fn.filereadable(fixture) == 1 then
+  local before_lines = vim.fn.readfile(fixture)
+  local before_hash = pandoc_body_hash(before_lines, fixture)
+  local ok_fixture, after_lines = md.prettier_format_lines(before_lines, fixture)
+  if not ok_fixture then
+    error('fixture prettier_format_lines failed')
+  end
+  local after_hash = pandoc_body_hash(after_lines, fixture)
+  if before_hash and after_hash then
+    assert_eq('fixture pandoc body hash', after_hash, before_hash)
+  end
+  local fence_unchanged = false
+  for _, line in ipairs(after_lines) do
+    if line:find('unchanged fence body', 1, true) then
+      fence_unchanged = true
+    end
+  end
+  assert_eq('fixture preserves fence body', fence_unchanged, true)
+  pass = pass + 1
+end
+
+local proof = os.getenv('MARKDOWN_PANDOC_PROOF')
+  or '/Users/brian.lehrer.-nd/wt/twds-marketing/gss/gss-e2e/APPS-4834-default-title-template/specs/proofs/default-title-template.md'
+if vim.fn.filereadable(proof) == 1 then
+  local before_lines = vim.fn.readfile(proof)
+  local before_hash = pandoc_body_hash(before_lines, proof)
+  local ok_proof, after_lines = md.prettier_format_lines(before_lines, proof)
+  if not ok_proof then
+    error('proof prettier_format_lines failed')
+  end
+  local after_hash = pandoc_body_hash(after_lines, proof)
+  if before_hash and after_hash then
+    assert_eq('proof pandoc body hash', after_hash, before_hash)
+  end
+  pass = pass + 1
+end
+
 local reflink_doc = {
   '# Permissions you should get from another dev',
   '',
@@ -30,7 +94,7 @@ if not ok then
   error('prettier_format_lines failed')
 end
 for _, line in ipairs(out) do
-  assert(not line:match('md%-fmt%-ignore'), 'transient ignore leaked: ' .. line)
+  assert(not line:match('prettier%-ignore'), 'transient ignore leaked: ' .. line)
   if line:match('^%s*%[[^%]]+%]:%s*$') then
     error('reference definition split from URL: ' .. line)
   end
